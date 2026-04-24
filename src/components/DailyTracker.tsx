@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { DailyFoodEntry, MacroGoals } from "@/types";
-import { calculateConsumed, round1 } from "@/utils/calculations";
+import { calculateConsumed, round1, PROTEIN_G_PER_PORTION, CARBS_G_PER_PORTION, FAT_G_PER_PORTION } from "@/utils/calculations";
 import MacroBar from "./MacroBar";
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
   onRemove: (id: string) => void;
   onClearDay: () => void;
   onEditGoals: () => void;
+  macroMode: "grams" | "portions";
 }
 
 export default function DailyTracker({
@@ -22,6 +23,7 @@ export default function DailyTracker({
   onRemove,
   onClearDay,
   onEditGoals,
+  macroMode,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: "daily-drop-zone" });
   const consumed = calculateConsumed(entries);
@@ -106,9 +108,19 @@ export default function DailyTracker({
         </div>
 
         <div className="grid grid-cols-3 gap-3 pt-1">
-          <MacroBar label="Proteína" consumed={consumed.protein} goal={goals.protein} color="bg-blue-400" />
-          <MacroBar label="Grasa" consumed={consumed.fat} goal={goals.fat} color="bg-yellow-400" />
-          <MacroBar label="Carbos" consumed={consumed.carbs} goal={goals.carbs} color="bg-orange-400" />
+          {macroMode === "portions" ? (
+            <>
+              <MacroBar label="Proteína" consumed={round1(consumed.protein / PROTEIN_G_PER_PORTION)} goal={round1(goals.protein / PROTEIN_G_PER_PORTION)} color="bg-blue-400" unit="por" />
+              <MacroBar label="Grasa" consumed={round1(consumed.fat / FAT_G_PER_PORTION)} goal={round1(goals.fat / FAT_G_PER_PORTION)} color="bg-yellow-400" unit="por" />
+              <MacroBar label="Carbos" consumed={round1(consumed.carbs / CARBS_G_PER_PORTION)} goal={round1(goals.carbs / CARBS_G_PER_PORTION)} color="bg-orange-400" unit="por" />
+            </>
+          ) : (
+            <>
+              <MacroBar label="Proteína" consumed={consumed.protein} goal={goals.protein} color="bg-blue-400" />
+              <MacroBar label="Grasa" consumed={consumed.fat} goal={goals.fat} color="bg-yellow-400" />
+              <MacroBar label="Carbos" consumed={consumed.carbs} goal={goals.carbs} color="bg-orange-400" />
+            </>
+          )}
         </div>
       </div>
 
@@ -132,6 +144,7 @@ export default function DailyTracker({
                 entry={entry}
                 onUpdateQuantity={onUpdateQuantity}
                 onRemove={onRemove}
+                macroMode={macroMode}
               />
             ))}
           </div>
@@ -145,23 +158,36 @@ function EntryRow({
   entry,
   onUpdateQuantity,
   onRemove,
+  macroMode,
 }: {
   entry: DailyFoodEntry;
   onUpdateQuantity: (id: string, qty: number) => void;
   onRemove: (id: string) => void;
+  macroMode: "grams" | "portions";
 }) {
   const { foodItem: f, quantity: qty } = entry;
+  const [inputVal, setInputVal] = useState(String(qty));
+
+  useEffect(() => {
+    setInputVal(String(qty));
+  }, [qty]);
+
   const totalCals = round1(f.caloriesPerPortion * qty);
   const totalP = round1(f.protein * qty);
   const totalFat = round1(f.fat * qty);
   const totalC = round1(f.carbs * qty);
+
+  const macroText =
+    macroMode === "portions"
+      ? `P${round1(totalP / PROTEIN_G_PER_PORTION)}por G${round1(totalFat / FAT_G_PER_PORTION)}por C${round1(totalC / CARBS_G_PER_PORTION)}por`
+      : `P${totalP}g G${totalFat}g C${totalC}g`;
 
   return (
     <div className="bg-white rounded-xl px-3 py-2.5 shadow-sm border border-gray-100 flex items-center gap-2">
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-gray-800 truncate">{f.name}</p>
         <p className="text-xs text-gray-400">
-          {totalCals} kcal · P{totalP}g G{totalFat}g C{totalC}g
+          {totalCals} kcal · {macroText}
         </p>
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -169,10 +195,15 @@ function EntryRow({
           type="number"
           min="0.1"
           step="0.1"
-          value={qty}
+          value={inputVal}
           onChange={(e) => {
+            setInputVal(e.target.value);
             const v = parseFloat(e.target.value);
             if (!isNaN(v) && v > 0) onUpdateQuantity(entry.id, v);
+          }}
+          onBlur={() => {
+            const v = parseFloat(inputVal);
+            if (isNaN(v) || v <= 0) setInputVal(String(qty));
           }}
           className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-400"
         />

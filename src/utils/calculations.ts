@@ -4,6 +4,10 @@ export const PROTEIN_CAL_PER_G = 4;
 export const CARB_CAL_PER_G = 4;
 export const FAT_CAL_PER_G = 9;
 
+export const PROTEIN_G_PER_PORTION = 11;
+export const CARBS_G_PER_PORTION = 30;
+export const FAT_G_PER_PORTION = 15;
+
 export function macrosToCalories(protein: number, fat: number, carbs: number): number {
   return protein * PROTEIN_CAL_PER_G + fat * FAT_CAL_PER_G + carbs * CARB_CAL_PER_G;
 }

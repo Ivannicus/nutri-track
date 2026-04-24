@@ -7,6 +7,7 @@ import { useDailyTracker } from "@/hooks/useDailyTracker";
 import FoodList from "@/components/FoodList";
 import DailyTracker from "@/components/DailyTracker";
 import GoalSetup from "@/components/GoalSetup";
+import AddFoodModal from "@/components/AddFoodModal";
 import { FoodItem } from "@/types";
 
 export default function Home() {
@@ -14,6 +15,11 @@ export default function Home() {
   const { goals, entries, goalsReady, updateGoals, addFood, updateQuantity, removeEntry, clearDay } =
     useDailyTracker();
   const [showGoalSetup, setShowGoalSetup] = useState(false);
+  const [showAddFood, setShowAddFood] = useState(false);
+  const [localFoods, setLocalFoods] = useState<FoodItem[]>([]);
+  const [macroMode, setMacroMode] = useState<"grams" | "portions">("grams");
+
+  const allFoods = [...foods, ...localFoods];
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -53,12 +59,30 @@ export default function Home() {
         <main className="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left: food list */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col" style={{ minHeight: "calc(100vh - 120px)" }}>
-            <h2 className="text-base font-semibold text-gray-800 mb-3">Alimentos</h2>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-semibold text-gray-800">Alimentos</h2>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setMacroMode((m) => (m === "grams" ? "portions" : "grams"))}
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors"
+                  title={macroMode === "grams" ? "Cambiar a porciones" : "Cambiar a gramos"}
+                >
+                  {macroMode === "grams" ? "g → por" : "por → g"}
+                </button>
+                <button
+                  onClick={() => setShowAddFood(true)}
+                  className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors font-medium"
+                >
+                  + Nuevo
+                </button>
+              </div>
+            </div>
             <FoodList
-              foods={foods}
+              foods={allFoods}
               loading={loading}
               error={error}
               onAdd={(food) => addFood(food)}
+              macroMode={macroMode}
             />
           </div>
 
@@ -71,6 +95,7 @@ export default function Home() {
               onRemove={removeEntry}
               onClearDay={clearDay}
               onEditGoals={() => setShowGoalSetup(true)}
+              macroMode={macroMode}
             />
           </div>
         </main>
@@ -81,6 +106,14 @@ export default function Home() {
           current={goals}
           onSave={updateGoals}
           onClose={() => setShowGoalSetup(false)}
+        />
+      )}
+
+      {showAddFood && (
+        <AddFoodModal
+          foods={allFoods}
+          onSave={(food) => setLocalFoods((prev) => [...prev, food])}
+          onClose={() => setShowAddFood(false)}
         />
       )}
     </DndContext>

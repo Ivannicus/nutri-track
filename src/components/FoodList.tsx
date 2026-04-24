@@ -3,16 +3,32 @@
 import { useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { FoodItem } from "@/types";
-import { round1 } from "@/utils/calculations";
+import { round1, PROTEIN_G_PER_PORTION, CARBS_G_PER_PORTION, FAT_G_PER_PORTION } from "@/utils/calculations";
 
 interface Props {
   foods: FoodItem[];
   loading: boolean;
   error: string | null;
   onAdd: (food: FoodItem) => void;
+  macroMode: "grams" | "portions";
 }
 
-function DraggableFood({ food, onAdd }: { food: FoodItem; onAdd: (f: FoodItem) => void }) {
+function macroLabel(p: number, fat: number, c: number, mode: "grams" | "portions") {
+  if (mode === "portions") {
+    return `P${round1(p / PROTEIN_G_PER_PORTION)}por G${round1(fat / FAT_G_PER_PORTION)}por C${round1(c / CARBS_G_PER_PORTION)}por`;
+  }
+  return `P${round1(p)}g G${round1(fat)}g C${round1(c)}g`;
+}
+
+function DraggableFood({
+  food,
+  onAdd,
+  macroMode,
+}: {
+  food: FoodItem;
+  onAdd: (f: FoodItem) => void;
+  macroMode: "grams" | "portions";
+}) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: food.id,
     data: { food },
@@ -30,7 +46,7 @@ function DraggableFood({ food, onAdd }: { food: FoodItem; onAdd: (f: FoodItem) =
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-gray-800 truncate">{food.name}</p>
         <p className="text-xs text-gray-400">
-          {round1(food.caloriesPerPortion)} kcal · P{round1(food.protein)}g G{round1(food.fat)}g C{round1(food.carbs)}g
+          {round1(food.caloriesPerPortion)} kcal · {macroLabel(food.protein, food.fat, food.carbs, macroMode)}
         </p>
       </div>
       <button
@@ -49,10 +65,12 @@ function CategoryGroup({
   name,
   items,
   onAdd,
+  macroMode,
 }: {
   name: string;
   items: FoodItem[];
   onAdd: (f: FoodItem) => void;
+  macroMode: "grams" | "portions";
 }) {
   const [open, setOpen] = useState(true);
 
@@ -81,7 +99,7 @@ function CategoryGroup({
       {open && (
         <div className="space-y-1.5 mt-1 mb-1">
           {items.map((food) => (
-            <DraggableFood key={food.id} food={food} onAdd={onAdd} />
+            <DraggableFood key={food.id} food={food} onAdd={onAdd} macroMode={macroMode} />
           ))}
         </div>
       )}
@@ -89,7 +107,7 @@ function CategoryGroup({
   );
 }
 
-export default function FoodList({ foods, loading, error, onAdd }: Props) {
+export default function FoodList({ foods, loading, error, onAdd, macroMode }: Props) {
   const [search, setSearch] = useState("");
 
   const filtered = foods.filter((f) =>
@@ -148,13 +166,13 @@ export default function FoodList({ foods, loading, error, onAdd }: Props) {
             ) : isSearching ? (
               <div className="space-y-1.5">
                 {filtered.map((food) => (
-                  <DraggableFood key={food.id} food={food} onAdd={onAdd} />
+                  <DraggableFood key={food.id} food={food} onAdd={onAdd} macroMode={macroMode} />
                 ))}
               </div>
             ) : (
               <div className="space-y-1">
                 {categories.map((cat) => (
-                  <CategoryGroup key={cat} name={cat} items={grouped[cat]} onAdd={onAdd} />
+                  <CategoryGroup key={cat} name={cat} items={grouped[cat]} onAdd={onAdd} macroMode={macroMode} />
                 ))}
               </div>
             )}
